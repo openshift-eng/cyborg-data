@@ -303,18 +303,27 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 			return err
 		}
 
-		if len(nested.Type) > 0 && c.Type == "" {
-			// Try object form: {"name": "team", ...}
+		if len(nested.Type) > 0 {
+			// Try object form: {"name": "team", "visualize": ..., ...}.
+			// Visualization settings are decoded independently of the type
+			// name, so a top-level "type" does not drop them. Top-level values
+			// take precedence, consistent with the other nested fields.
 			var typeName struct {
 				Name           string   `json:"name"`
 				Visualize      bool     `json:"visualize"`
 				VisualizeGroup []string `json:"visualize_group"`
 			}
-			if err := json.Unmarshal(nested.Type, &typeName); err == nil && typeName.Name != "" {
-				c.Type = typeName.Name
-				c.Visualize = typeName.Visualize
-				c.VisualizeGroup = typeName.VisualizeGroup
-			} else {
+			if err := json.Unmarshal(nested.Type, &typeName); err == nil {
+				if c.Type == "" {
+					c.Type = typeName.Name
+				}
+				if !c.Visualize {
+					c.Visualize = typeName.Visualize
+				}
+				if len(c.VisualizeGroup) == 0 {
+					c.VisualizeGroup = typeName.VisualizeGroup
+				}
+			} else if c.Type == "" {
 				// Try string form: "team"
 				var typeStr string
 				if err := json.Unmarshal(nested.Type, &typeStr); err == nil && typeStr != "" {

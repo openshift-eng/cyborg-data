@@ -66,3 +66,31 @@ func TestComponentVisualizeUnmarshal(t *testing.T) {
 		t.Errorf("component visualize not parsed: %+v", c)
 	}
 }
+
+// A top-level "type" must not prevent visualization settings from being
+// decoded out of the nested type object.
+func TestComponentVisualizeUnmarshalWithTopLevelType(t *testing.T) {
+	var c Component
+	raw := `{"name":"c","type":"system","component":{"type":{"name":"service","visualize":true,"visualize_group":["ocp"]}}}`
+	if err := json.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Type != "system" {
+		t.Errorf("top-level type should take precedence, got %q", c.Type)
+	}
+	if !c.Visualize || len(c.VisualizeGroup) != 1 || c.VisualizeGroup[0] != "ocp" {
+		t.Errorf("component visualize not parsed with top-level type: %+v", c)
+	}
+}
+
+// Top-level visualization settings take precedence over the nested ones.
+func TestComponentVisualizeUnmarshalTopLevelPrecedence(t *testing.T) {
+	var c Component
+	raw := `{"name":"c","visualize":true,"visualize_group":["rosa"],"component":{"type":{"name":"system","visualize":false,"visualize_group":["ocp"]}}}`
+	if err := json.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Type != "system" || !c.Visualize || len(c.VisualizeGroup) != 1 || c.VisualizeGroup[0] != "rosa" {
+		t.Errorf("top-level visualize settings should win: %+v", c)
+	}
+}
