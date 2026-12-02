@@ -94,3 +94,49 @@ func TestComponentVisualizeUnmarshalTopLevelPrecedence(t *testing.T) {
 		t.Errorf("top-level visualize settings should win: %+v", c)
 	}
 }
+
+// An explicit top-level visualize:false / visualize_group:[] must not be
+// overridden by nested values; only absent keys fall back to the nested ones.
+func TestComponentVisualizeExplicitTopLevelFalseAndEmpty(t *testing.T) {
+	var c Component
+	raw := `{"name":"c","visualize":false,"visualize_group":[],"component":{"type":{"name":"system","visualize":true,"visualize_group":["ocp"]}}}`
+	if err := json.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Visualize {
+		t.Errorf("explicit top-level visualize:false was overridden: %+v", c)
+	}
+	if len(c.VisualizeGroup) != 0 {
+		t.Errorf("explicit top-level visualize_group:[] was overridden: %+v", c)
+	}
+	if c.Type != "system" {
+		t.Errorf("nested type name not applied: %+v", c)
+	}
+}
+
+// A nested type that is neither a valid type object nor a valid string is a
+// decoding error, even when a top-level type is already set.
+func TestComponentNestedTypeInvalidReturnsError(t *testing.T) {
+	for _, raw := range []string{
+		`{"name":"c","component":{"type":{"name":"system","visualize":"yes"}}}`,
+		`{"name":"c","type":"system","component":{"type":{"name":"system","visualize":"yes"}}}`,
+		`{"name":"c","component":{"type":42}}`,
+	} {
+		var c Component
+		if err := json.Unmarshal([]byte(raw), &c); err == nil {
+			t.Errorf("expected decoding error for %s, got %+v", raw, c)
+		}
+	}
+}
+
+// An empty string form is valid JSON and must not error (nor set a type).
+func TestComponentNestedTypeEmptyStringOK(t *testing.T) {
+	var c Component
+	raw := `{"name":"c","component":{"type":""}}`
+	if err := json.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Type != "" {
+		t.Errorf("empty string type should not set a type: %+v", c)
+	}
+}

@@ -2,6 +2,7 @@ package orgdatacore
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -142,19 +143,19 @@ type Team struct {
 
 // Group contains group metadata and configuration
 type Group struct {
-	Type                  GroupType           `json:"type"`
-	ResolvedPeopleUIDList []string            `json:"resolved_people_uid_list"`
-	Slack                 *SlackConfig        `json:"slack,omitempty"`
-	Roles                 []RoleInfo          `json:"resolved_roles,omitempty"`
-	Jiras                 []JiraInfo          `json:"jiras,omitempty"`
-	Repos                 []RepoInfo          `json:"repos,omitempty"`
-	Keywords              []string            `json:"keywords,omitempty"`
-	Emails                []EmailInfo         `json:"emails,omitempty"`
-	Resources             []ResourceInfo         `json:"resources,omitempty"`
+	Type                  GroupType               `json:"type"`
+	ResolvedPeopleUIDList []string                `json:"resolved_people_uid_list"`
+	Slack                 *SlackConfig            `json:"slack,omitempty"`
+	Roles                 []RoleInfo              `json:"resolved_roles,omitempty"`
+	Jiras                 []JiraInfo              `json:"jiras,omitempty"`
+	Repos                 []RepoInfo              `json:"repos,omitempty"`
+	Keywords              []string                `json:"keywords,omitempty"`
+	Emails                []EmailInfo             `json:"emails,omitempty"`
+	Resources             []ResourceInfo          `json:"resources,omitempty"`
 	Escalation            []EscalationContactInfo `json:"escalation,omitempty"`
-	ComponentRoles        []string               `json:"component_roles,omitempty"`
-	Context               []ContextItemInfo      `json:"context,omitempty"`
-	ResolvedContext       []ContextItemInfo      `json:"resolved_context,omitempty"`
+	ComponentRoles        []string                `json:"component_roles,omitempty"`
+	Context               []ContextItemInfo       `json:"context,omitempty"`
+	ResolvedContext       []ContextItemInfo       `json:"resolved_context,omitempty"`
 }
 
 // GroupType contains group type information
@@ -281,8 +282,23 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 	aux := &struct {
 		*Alias
 		Nested json.RawMessage `json:"component,omitempty"`
+		// Shadow the alias fields so top-level key presence can be tracked:
+		// nil means the key was absent, which is what tells an explicit
+		// `visualize: false` / `visualize_group: []` apart from an omitted key.
+		Visualize      *bool     `json:"visualize,omitempty"`
+		VisualizeGroup *[]string `json:"visualize_group,omitempty"`
 	}{
 		Alias: (*Alias)(c),
+	}
+
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if aux.Visualize != nil {
+		c.Visualize = *aux.Visualize
+	}
+	if aux.VisualizeGroup != nil {
+		c.VisualizeGroup = *aux.VisualizeGroup
 	}
 
 	if err := json.Unmarshal(data, aux); err != nil {
@@ -306,27 +322,34 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 		if len(nested.Type) > 0 {
 			// Try object form: {"name": "team", "visualize": ..., ...}.
 			// Visualization settings are decoded independently of the type
-			// name, so a top-level "type" does not drop them. Top-level values
-			// take precedence, consistent with the other nested fields.
+			// name, so a top-level "type" does not drop them. Nested values
+			// only apply when the corresponding top-level key is absent.
 			var typeName struct {
 				Name           string   `json:"name"`
 				Visualize      bool     `json:"visualize"`
 				VisualizeGroup []string `json:"visualize_group"`
 			}
-			if err := json.Unmarshal(nested.Type, &typeName); err == nil {
+			objErr := json.Unmarshal(nested.Type, &typeName)
+			if objErr == nil {
 				if c.Type == "" {
 					c.Type = typeName.Name
 				}
-				if !c.Visualize {
+				if aux.Visualize == nil {
 					c.Visualize = typeName.Visualize
 				}
-				if len(c.VisualizeGroup) == 0 {
+				if aux.VisualizeGroup == nil {
 					c.VisualizeGroup = typeName.VisualizeGroup
 				}
-			} else if c.Type == "" {
-				// Try string form: "team"
+			} else {
+				// Try string form: "team". Validity is checked regardless of
+				// whether the type is already set: a nested type that is neither
+				// a valid object nor a valid string is a decoding error, not
+				// something to silently drop.
 				var typeStr string
-				if err := json.Unmarshal(nested.Type, &typeStr); err == nil && typeStr != "" {
+				if strErr := json.Unmarshal(nested.Type, &typeStr); strErr != nil {
+					return fmt.Errorf("decoding nested component type %s: %w", string(nested.Type), objErr)
+				}
+				if typeStr != "" && c.Type == "" {
 					c.Type = typeStr
 				}
 			}
@@ -356,11 +379,11 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 
 // Indexes contains pre-computed lookup tables
 type Indexes struct {
-	Membership         MembershipIndex                  `json:"membership"`
-	SlackIDMappings    SlackIDMappings                  `json:"slack_id_mappings"`
-	GitHubIDMappings   GitHubIDMappings                 `json:"github_id_mappings,omitempty"`
-	Jira               JiraIndex                        `json:"jira,omitempty"`
-	ComponentOwnership map[string][]ComponentOwnerInfo   `json:"component_ownership,omitempty"`
+	Membership         MembershipIndex                 `json:"membership"`
+	SlackIDMappings    SlackIDMappings                 `json:"slack_id_mappings"`
+	GitHubIDMappings   GitHubIDMappings                `json:"github_id_mappings,omitempty"`
+	Jira               JiraIndex                       `json:"jira,omitempty"`
+	ComponentOwnership map[string][]ComponentOwnerInfo `json:"component_ownership,omitempty"`
 }
 
 // SlackIDMappings contains Slack ID to UID mappings
