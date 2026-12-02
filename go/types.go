@@ -2,6 +2,7 @@ package orgdatacore
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -132,6 +133,8 @@ type Team struct {
 	Name        string      `json:"name"`
 	TabName     string      `json:"tab_name,omitempty"`
 	Description string      `json:"description,omitempty"`
+	GitURL      string      `json:"git_url,omitempty"`
+	FilePath    string      `json:"file_path,omitempty"`
 	Type        string      `json:"type"`
 	Parent      *ParentInfo `json:"parent,omitempty"`
 	ParentID    string      `json:"parent_id,omitempty"`
@@ -140,24 +143,26 @@ type Team struct {
 
 // Group contains group metadata and configuration
 type Group struct {
-	Type                  GroupType           `json:"type"`
-	ResolvedPeopleUIDList []string            `json:"resolved_people_uid_list"`
-	Slack                 *SlackConfig        `json:"slack,omitempty"`
-	Roles                 []RoleInfo          `json:"resolved_roles,omitempty"`
-	Jiras                 []JiraInfo          `json:"jiras,omitempty"`
-	Repos                 []RepoInfo          `json:"repos,omitempty"`
-	Keywords              []string            `json:"keywords,omitempty"`
-	Emails                []EmailInfo         `json:"emails,omitempty"`
-	Resources             []ResourceInfo         `json:"resources,omitempty"`
+	Type                  GroupType               `json:"type"`
+	ResolvedPeopleUIDList []string                `json:"resolved_people_uid_list"`
+	Slack                 *SlackConfig            `json:"slack,omitempty"`
+	Roles                 []RoleInfo              `json:"resolved_roles,omitempty"`
+	Jiras                 []JiraInfo              `json:"jiras,omitempty"`
+	Repos                 []RepoInfo              `json:"repos,omitempty"`
+	Keywords              []string                `json:"keywords,omitempty"`
+	Emails                []EmailInfo             `json:"emails,omitempty"`
+	Resources             []ResourceInfo          `json:"resources,omitempty"`
 	Escalation            []EscalationContactInfo `json:"escalation,omitempty"`
-	ComponentRoles        []string               `json:"component_roles,omitempty"`
-	Context               []ContextItemInfo      `json:"context,omitempty"`
-	ResolvedContext       []ContextItemInfo      `json:"resolved_context,omitempty"`
+	ComponentRoles        []string                `json:"component_roles,omitempty"`
+	Context               []ContextItemInfo       `json:"context,omitempty"`
+	ResolvedContext       []ContextItemInfo       `json:"resolved_context,omitempty"`
 }
 
 // GroupType contains group type information
 type GroupType struct {
-	Name string `json:"name"`
+	Name           string   `json:"name"`
+	Visualize      bool     `json:"visualize,omitempty"`
+	VisualizeGroup []string `json:"visualize_group,omitempty"`
 }
 
 // Data represents the comprehensive organizational data structure
@@ -185,6 +190,7 @@ type Lookups struct {
 	Orgs       map[string]Org       `json:"orgs"`
 	Pillars    map[string]Pillar    `json:"pillars,omitempty"`
 	TeamGroups map[string]TeamGroup `json:"team_groups,omitempty"`
+	Cohorts    map[string]Cohort    `json:"cohorts,omitempty"`
 	Components map[string]Component `json:"components,omitempty"`
 }
 
@@ -195,6 +201,8 @@ type Org struct {
 	Name        string      `json:"name"`
 	TabName     string      `json:"tab_name,omitempty"`
 	Description string      `json:"description,omitempty"`
+	GitURL      string      `json:"git_url,omitempty"`
+	FilePath    string      `json:"file_path,omitempty"`
 	Type        string      `json:"type"`
 	Parent      *ParentInfo `json:"parent,omitempty"`
 	ParentID    string      `json:"parent_id,omitempty"`
@@ -208,6 +216,8 @@ type Pillar struct {
 	Name        string      `json:"name"`
 	TabName     string      `json:"tab_name,omitempty"`
 	Description string      `json:"description,omitempty"`
+	GitURL      string      `json:"git_url,omitempty"`
+	FilePath    string      `json:"file_path,omitempty"`
 	Type        string      `json:"type"`
 	Parent      *ParentInfo `json:"parent,omitempty"`
 	ParentID    string      `json:"parent_id,omitempty"`
@@ -221,6 +231,23 @@ type TeamGroup struct {
 	Name        string      `json:"name"`
 	TabName     string      `json:"tab_name,omitempty"`
 	Description string      `json:"description,omitempty"`
+	GitURL      string      `json:"git_url,omitempty"`
+	FilePath    string      `json:"file_path,omitempty"`
+	Type        string      `json:"type"`
+	Parent      *ParentInfo `json:"parent,omitempty"`
+	ParentID    string      `json:"parent_id,omitempty"`
+	Group       Group       `json:"group"`
+}
+
+// Cohort represents a cohort in the organizational hierarchy
+type Cohort struct {
+	UID         string      `json:"uid"`
+	StableID    string      `json:"stable_id,omitempty"`
+	Name        string      `json:"name"`
+	TabName     string      `json:"tab_name,omitempty"`
+	Description string      `json:"description,omitempty"`
+	GitURL      string      `json:"git_url,omitempty"`
+	FilePath    string      `json:"file_path,omitempty"`
 	Type        string      `json:"type"`
 	Parent      *ParentInfo `json:"parent,omitempty"`
 	ParentID    string      `json:"parent_id,omitempty"`
@@ -231,11 +258,16 @@ type TeamGroup struct {
 type Component struct {
 	Name            string            `json:"name"`
 	Type            string            `json:"type"`
+	Visualize       bool              `json:"visualize,omitempty"`
+	VisualizeGroup  []string          `json:"visualize_group,omitempty"`
 	Description     string            `json:"description,omitempty"`
+	GitURL          string            `json:"git_url,omitempty"`
+	FilePath        string            `json:"file_path,omitempty"`
 	Parent          *ParentInfo       `json:"parent,omitempty"`
 	ParentPath      string            `json:"parent_path,omitempty"`
 	Repos           []RepoInfo        `json:"repos,omitempty"`
 	Jiras           []JiraInfo        `json:"jiras,omitempty"`
+	Resources       []ResourceInfo    `json:"resources,omitempty"`
 	ReposList       []string          `json:"repos_list,omitempty"`
 	Context         []ContextItemInfo `json:"context,omitempty"`
 	ResolvedContext []ContextItemInfo `json:"resolved_context,omitempty"`
@@ -250,8 +282,23 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 	aux := &struct {
 		*Alias
 		Nested json.RawMessage `json:"component,omitempty"`
+		// Shadow the alias fields so top-level key presence can be tracked:
+		// nil means the key was absent, which is what tells an explicit
+		// `visualize: false` / `visualize_group: []` apart from an omitted key.
+		Visualize      *bool     `json:"visualize,omitempty"`
+		VisualizeGroup *[]string `json:"visualize_group,omitempty"`
 	}{
 		Alias: (*Alias)(c),
+	}
+
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if aux.Visualize != nil {
+		c.Visualize = *aux.Visualize
+	}
+	if aux.VisualizeGroup != nil {
+		c.VisualizeGroup = *aux.VisualizeGroup
 	}
 
 	if err := json.Unmarshal(data, aux); err != nil {
@@ -263,6 +310,7 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 			Type            json.RawMessage   `json:"type,omitempty"`
 			Repos           []RepoInfo        `json:"repos,omitempty"`
 			Jiras           []JiraInfo        `json:"jiras,omitempty"`
+			Resources       []ResourceInfo    `json:"resources,omitempty"`
 			ReposList       []string          `json:"repos_list,omitempty"`
 			Context         []ContextItemInfo `json:"context,omitempty"`
 			ResolvedContext []ContextItemInfo `json:"resolved_context,omitempty"`
@@ -271,17 +319,37 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 			return err
 		}
 
-		if len(nested.Type) > 0 && c.Type == "" {
-			// Try object form: {"name": "team", ...}
+		if len(nested.Type) > 0 {
+			// Try object form: {"name": "team", "visualize": ..., ...}.
+			// Visualization settings are decoded independently of the type
+			// name, so a top-level "type" does not drop them. Nested values
+			// only apply when the corresponding top-level key is absent.
 			var typeName struct {
-				Name string `json:"name"`
+				Name           string   `json:"name"`
+				Visualize      bool     `json:"visualize"`
+				VisualizeGroup []string `json:"visualize_group"`
 			}
-			if err := json.Unmarshal(nested.Type, &typeName); err == nil && typeName.Name != "" {
-				c.Type = typeName.Name
+			objErr := json.Unmarshal(nested.Type, &typeName)
+			if objErr == nil {
+				if c.Type == "" {
+					c.Type = typeName.Name
+				}
+				if aux.Visualize == nil {
+					c.Visualize = typeName.Visualize
+				}
+				if aux.VisualizeGroup == nil {
+					c.VisualizeGroup = typeName.VisualizeGroup
+				}
 			} else {
-				// Try string form: "team"
+				// Try string form: "team". Validity is checked regardless of
+				// whether the type is already set: a nested type that is neither
+				// a valid object nor a valid string is a decoding error, not
+				// something to silently drop.
 				var typeStr string
-				if err := json.Unmarshal(nested.Type, &typeStr); err == nil && typeStr != "" {
+				if strErr := json.Unmarshal(nested.Type, &typeStr); strErr != nil {
+					return fmt.Errorf("decoding nested component type %s: %w", string(nested.Type), objErr)
+				}
+				if typeStr != "" && c.Type == "" {
 					c.Type = typeStr
 				}
 			}
@@ -291,6 +359,9 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 		}
 		if len(nested.Jiras) > 0 && len(c.Jiras) == 0 {
 			c.Jiras = nested.Jiras
+		}
+		if len(nested.Resources) > 0 && len(c.Resources) == 0 {
+			c.Resources = nested.Resources
 		}
 		if len(nested.ReposList) > 0 && len(c.ReposList) == 0 {
 			c.ReposList = nested.ReposList
@@ -308,11 +379,11 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 
 // Indexes contains pre-computed lookup tables
 type Indexes struct {
-	Membership         MembershipIndex                  `json:"membership"`
-	SlackIDMappings    SlackIDMappings                  `json:"slack_id_mappings"`
-	GitHubIDMappings   GitHubIDMappings                 `json:"github_id_mappings,omitempty"`
-	Jira               JiraIndex                        `json:"jira,omitempty"`
-	ComponentOwnership map[string][]ComponentOwnerInfo   `json:"component_ownership,omitempty"`
+	Membership         MembershipIndex                 `json:"membership"`
+	SlackIDMappings    SlackIDMappings                 `json:"slack_id_mappings"`
+	GitHubIDMappings   GitHubIDMappings                `json:"github_id_mappings,omitempty"`
+	Jira               JiraIndex                       `json:"jira,omitempty"`
+	ComponentOwnership map[string][]ComponentOwnerInfo `json:"component_ownership,omitempty"`
 }
 
 // SlackIDMappings contains Slack ID to UID mappings
