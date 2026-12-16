@@ -308,6 +308,7 @@ func (c *Component) UnmarshalJSON(data []byte) error {
 
 // Indexes contains pre-computed lookup tables
 type Indexes struct {
+	Coverage           *CoverageIndex                   `json:"coverage,omitempty"`
 	Membership         MembershipIndex                  `json:"membership"`
 	SlackIDMappings    SlackIDMappings                  `json:"slack_id_mappings"`
 	GitHubIDMappings   GitHubIDMappings                 `json:"github_id_mappings,omitempty"`

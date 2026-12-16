@@ -5,6 +5,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
+from ._coverage import CoverageAnswer, find_coverage
 from ._exceptions import DataLoadError
 from ._log import get_logger
 from ._types import (
@@ -568,6 +569,14 @@ class Service:
                 return None
 
             return self._data.lookups.employees.get(emp.manager_uid)
+
+    def find_coverage(
+        self, query: str, fuzzy: bool = False
+    ) -> list[CoverageAnswer]:
+        """Find area owners and optional, explicitly marked typo suggestions."""
+        with self._lock:
+            data = self._data
+        return find_coverage(data, query, fuzzy)
 
     def get_team_by_name(self, team_name: str) -> Team | None:
         """Get a team by name."""

@@ -163,6 +163,9 @@ def serialize_entity(entity: Any) -> dict[str, Any]:
     """Serialize a dataclass entity to match Go output format."""
     entity_type = type(entity).__name__
 
+    if entity_type == "CoverageAnswer":
+        return entity.model_dump(mode="json", exclude_none=True)
+
     if entity_type == "HierarchyNode":
         return serialize_hierarchy_node(entity)
 

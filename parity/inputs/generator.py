@@ -65,6 +65,10 @@ class TestInputGenerator:
         """Get valid values for a parameter based on its name."""
         name_lower = param_name.lower()
 
+        if name_lower == "query":
+            return ["Gateway API", "networking", "netwroking"]
+        if name_lower == "fuzzy":
+            return [True, False]
         if name_lower in ("uid", "employee_uid", "employeeuid", "manager_uid", "manageruid"):
             return self.catalog.employee_uids
         if "email" in name_lower:
@@ -104,6 +108,8 @@ class TestInputGenerator:
         """Get an invalid/missing value for a parameter."""
         name_lower = param_name.lower()
 
+        if name_lower == "fuzzy":
+            return False
         if name_lower in ("uid", "employee_uid", "employeeuid", "manager_uid"):
             return self.catalog.invalid_uid
         if "email" in name_lower:

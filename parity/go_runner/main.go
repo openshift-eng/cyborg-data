@@ -178,6 +178,7 @@ func buildArgs(methodName string, methodType reflect.Type, inputs map[string]int
 // methodParamNames maps Go methods to parameter names (in Python snake_case).
 // Required because Go reflection doesn't expose parameter names.
 var methodParamNames = map[string][]string{
+	"FindCoverage":           {"query", "fuzzy"},
 	"GetEmployeeByUID":       {"uid"},
 	"GetEmployeeBySlackID":   {"slack_id"},
 	"GetEmployeeByGitHubID":  {"github_id"},

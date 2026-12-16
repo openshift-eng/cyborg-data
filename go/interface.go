@@ -25,6 +25,7 @@ type DataSource interface {
 }
 
 type ServiceInterface interface {
+	FindCoverage(query string, fuzzy bool) []CoverageAnswer
 	GetEmployeeByUID(uid string) *Employee
 	GetEmployeeBySlackID(slackID string) *Employee
 	GetEmployeeByGitHubID(githubID string) *Employee

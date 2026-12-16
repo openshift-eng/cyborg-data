@@ -33,7 +33,7 @@ dependencies = [
     # Pre-1.0 and tightly coupled to our model shape, so cap at the next minor:
     # a 0.2.0 may be breaking (SemVer 0.x) and the schema's additive-only gate
     # (OCPCRT-662) isn't enforced yet. Raise deliberately when adopting 0.2.
-    "orgindex-schema>=0.1.0,<0.2.0",
+    "orgindex-schema>=0.1.1,<0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -122,3 +122,7 @@ line-length = 88
 target-version = "py311"
 lint.select = ["E", "F", "I", "N", "W", "UP"]
 lint.ignore = ["E501"]
+
+# Temporary for OCPCRT-971. Drop this source when 0.1.1 is published.
+[tool.uv.sources]
+orgindex-schema = { git = "https://github.com/openshift-eng/orgindex-schema.git", rev = "4a600f1c638e563f7743230efb2c96ab8f16c94c" }

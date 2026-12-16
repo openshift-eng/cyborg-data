@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from io import BytesIO
 from typing import Any, BinaryIO
 
+from ._coverage import CoverageAnswer, find_coverage
 from ._exceptions import ConfigurationError, DataLoadError, GCSError
 from ._log import get_logger
 from ._service import (
@@ -370,6 +371,14 @@ class AsyncService:
             if uid:
                 return self._data.lookups.employees.get(uid)
             return None
+
+    async def find_coverage(
+        self, query: str, fuzzy: bool = False
+    ) -> list[CoverageAnswer]:
+        """Find area owners and optional, explicitly marked typo suggestions."""
+        async with self._lock:
+            data = self._data
+        return find_coverage(data, query, fuzzy)
 
     async def get_team_by_name(self, team_name: str) -> Team | None:
         """Get a team by name."""

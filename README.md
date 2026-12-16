@@ -40,6 +40,34 @@ employee = service.get_employee_by_uid("user123")
 
 See [python/README.md](python/README.md) for full documentation.
 
+## Ownership lookup
+
+Use a service loaded from the internal comprehensive index. The Python sync and async services and Go client use the same search rules.
+
+```python
+from orgdatacore import MatchKind
+
+for hit in service.find_coverage("networking", fuzzy=True):
+    if hit.match == MatchKind.SUGGESTION:
+        print("Did you mean", hit.entry.area, "?")
+    elif not hit.ended:
+        print(hit.team, hit.entry, hit.review_state, hit.owner_location)
+```
+
+```go
+for _, hit := range service.FindCoverage("networking", false) {
+    if !hit.Ended {
+        fmt.Println(hit.Team, hit.Entry, hit.ReviewState, hit.OwnerLocation)
+    }
+}
+```
+
+- Search scans coverage in the loaded snapshot. All words must occur in a single area name or a single alias, ignoring case and word order. A query for `Gateway` matches `Gateway API`. `net` does not match `networking`. Active assignments come first. Exact names and aliases rank above word matches in each group.
+- Python defaults to `fuzzy=False`. Pass `True` in Python or `true` in Go to append suggestions. One word can differ by one insertion, deletion, substitution or adjacent transposition. Both spellings must have at least five characters. Treat suggestions as prompts for clarification.
+- Preserve parallel team responsibilities. Follow delegation only when the child has an active assignment sharing an exact name or alias. Otherwise the route identifies the child team to contact.
+- Review status is evaluated in UTC per query. A confirmation covers its calendar quarter. The next quarter is due, then overdue. Missing or future reviews are unconfirmed. Keep overdue contacts visible with a warning. An explicit end date is inclusive. After that date the contact is historical.
+- Contact locations come from employee lookups in the same snapshot. Either region or time zone can be missing. Indexes without coverage and PII-free indexes yield no matches. Keep results internal.
+
 ## Repository Structure
 
 ```

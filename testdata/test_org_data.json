@@ -24,6 +24,7 @@
         "slack_uid": "U12345678",
         "github_id": "jsmith-dev",
         "manager_uid": "adoe",
+        "rhat_geo": "NA",
         "timezone": "America/New_York"
       },
       "adoe": {
@@ -34,6 +35,7 @@
         "slack_uid": "U87654321",
         "github_id": "alice-codes",
         "is_people_manager": true,
+        "rhat_geo": "",
         "timezone": "America/Los_Angeles"
       },
       "bwilson": {
@@ -284,6 +286,34 @@
     }
   },
   "indexes": {
+    "coverage": {
+      "version": 1,
+      "teams": [
+        {
+          "path": "c/product.yaml", "name": "Product", "source": "product.yaml",
+          "managers": [], "reviewed": null,
+          "entries": [
+            {"area": "Kubernetes networking", "type": "technology", "aliases": ["Ingress"], "team": "c/pm.yaml"}
+          ]
+        },
+        {
+          "path": "c/pm.yaml", "name": "Platform PM", "source": "pm.yaml",
+          "managers": ["adoe"], "reviewed": "2026-03-20",
+          "entries": [
+            {"area": "Kubernetes networking", "aliases": ["Gateway API", "OVN-Kubernetes"], "type": "technology", "owner": "jsmith", "backup": "adoe", "notes": "Product questions"},
+            {"area": "C++ tools", "type": "technology", "owner": "adoe", "aliases": ["Café"]},
+            {"area": "Launch", "type": "activity", "owner": "jsmith", "ends_on": "2026-06-30"}
+          ]
+        },
+        {
+          "path": "c/pmm.yaml", "name": "Product Marketing", "source": "pmm.yaml",
+          "managers": [], "reviewed": null,
+          "entries": [
+            {"area": "Networking", "type": "area", "aliases": [], "owner": "bwilson", "backup": "adoe"}
+          ]
+        }
+      ]
+    },
     "membership": {
       "membership_index": {
         "jsmith": [

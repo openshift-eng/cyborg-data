@@ -9,6 +9,12 @@ version (`0.1.0` → `0.2.0` → …) until the API is frozen at `1.0.0`.
 
 ## [Unreleased]
 
+### Added
+
+- Look up ownership by area and aliases with `Service.find_coverage` and
+  `AsyncService.find_coverage`. Results include contact locations, review
+  freshness, assignment end status and opt-in typo suggestions.
+
 ## [0.1.0] - 2026-11-18
 
 Initial release of the `orgdatacore` Python package on the `0.x` line — O(1)

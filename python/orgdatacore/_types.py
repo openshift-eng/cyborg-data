@@ -29,6 +29,9 @@ from orgindex_schema import (
 )
 from orgindex_schema import (
     ContextItemInfo,
+    CoverageIndex,
+    CoverageTeam,
+    DelegatedCoverage,
     EmailInfo,
     EscalationContactInfo,
     HierarchyEntity,
@@ -36,6 +39,7 @@ from orgindex_schema import (
     JiraInfo,
     Lookups,
     Metadata,
+    PersonCoverage,
     RepoInfo,
     ResourceInfo,
     RoleInfo,
@@ -239,6 +243,10 @@ __all__ = [
     "ResourceInfo",
     "EscalationContactInfo",
     "ContextItemInfo",
+    "CoverageIndex",
+    "CoverageTeam",
+    "DelegatedCoverage",
+    "PersonCoverage",
     "MembershipInfo",
     "MembershipIndex",
     "SlackIDMappings",

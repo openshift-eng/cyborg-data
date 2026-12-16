@@ -31,6 +31,7 @@ Example with custom DataSource:
 """
 
 from ._async import AsyncGCSDataSource, AsyncService
+from ._coverage import CoverageAnswer, EmployeeLocation, ReviewState, find_coverage
 from ._exceptions import (
     ConfigurationError,
     DataLoadError,
@@ -40,6 +41,7 @@ from ._exceptions import (
 )
 from ._gcs import GCSDataSource
 from ._log import configure_default_logging, get_logger, set_logger
+from ._search import MatchKind
 from ._service import Service
 from ._types import (
     AliasInfo,
@@ -48,9 +50,12 @@ from ._types import (
     ComponentOwnerInfo,
     ComponentOwnership,
     ContextItemInfo,
+    CoverageIndex,
+    CoverageTeam,
     Data,
     DataSource,
     DataVersion,
+    DelegatedCoverage,
     EmailInfo,
     Employee,
     EscalationContactInfo,
@@ -72,6 +77,7 @@ from ._types import (
     OrgInfo,
     OrgInfoType,
     ParentInfo,
+    PersonCoverage,
     Pillar,
     RepoInfo,
     ResourceInfo,
@@ -90,6 +96,11 @@ from ._version import (
 )
 
 __all__ = [
+    "CoverageAnswer",
+    "EmployeeLocation",
+    "ReviewState",
+    "MatchKind",
+    "find_coverage",
     "Employee",
     "Team",
     "Org",
@@ -122,6 +133,10 @@ __all__ = [
     "ComponentOwnerInfo",
     "ComponentOwnership",
     "ContextItemInfo",
+    "CoverageIndex",
+    "CoverageTeam",
+    "DelegatedCoverage",
+    "PersonCoverage",
     "OrgInfo",
     "DataVersion",
     "GCSConfig",
