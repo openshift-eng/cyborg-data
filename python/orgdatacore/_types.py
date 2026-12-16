@@ -8,9 +8,8 @@ structurally identical, so ``Team``/``Org``/``Pillar``/``TeamGroup`` all alias
 the single canonical :class:`HierarchyEntity`.
 
 Only the query-result types (``HierarchyPathEntry``, ``HierarchyNode``,
-``OrgInfo``, ``ComponentOwnership``) and infrastructure types (``DataVersion``,
-``GCSConfig``, ``DataSource``) are defined locally — they are not part of the
-on-disk index contract.
+``OrgInfo``, ``ComponentOwnerContacts``, ``ComponentOwnership``) and infrastructure
+types (``DataVersion``, ``GCSConfig``, ``DataSource``) are defined locally.
 """
 
 from collections.abc import Callable
@@ -169,6 +168,17 @@ class HierarchyNode(BaseModel):
     children: tuple["HierarchyNode", ...] = ()
 
 
+class ComponentOwnerContacts(BaseModel):
+    """Contact channels published by one component owner, in index order."""
+
+    model_config = ConfigDict(frozen=True)
+
+    owner: ComponentOwnerInfo
+    emails: tuple[EmailInfo, ...] = ()
+    slack: SlackConfig | None = None
+    escalation: tuple[EscalationContactInfo, ...] = ()
+
+
 class ComponentOwnership(BaseModel):
     """A component owned by a team, with ownership type. Query result, not on-disk."""
 
@@ -248,6 +258,7 @@ __all__ = [
     # Query-result and infrastructure types (not on-disk; stay local).
     "HierarchyPathEntry",
     "HierarchyNode",
+    "ComponentOwnerContacts",
     "ComponentOwnership",
     "OrgInfo",
     "DataVersion",

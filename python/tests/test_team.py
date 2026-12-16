@@ -314,8 +314,9 @@ class TestGetComponentsForTeam:
 
     def test_returns_components_with_ownership_types(self, service: Service):
         components = service.get_components_for_team("platform-team")
-        assert len(components) == 2
+        assert len(components) == 3
         by_name = {c.component: c for c in components}
+        assert by_name["shared-cloud"].ownership_types == ("owner",)
         assert "platform-api" in by_name
         assert "auth-service" in by_name
         assert "owner" in by_name["platform-api"].ownership_types

@@ -2,6 +2,7 @@
 
 import json
 import threading
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
@@ -9,6 +10,7 @@ from ._exceptions import DataLoadError
 from ._log import get_logger
 from ._types import (
     Component,
+    ComponentOwnerContacts,
     ComponentOwnerInfo,
     ComponentOwnership,
     ContextItemInfo,
@@ -107,6 +109,36 @@ _EMPTY_GROUP = Group()
 def _group(entity: HierarchyEntity) -> Group:
     """Return the entity's group, or an empty group when the entity has none."""
     return entity.group if entity.group is not None else _EMPTY_GROUP
+
+
+def _cloud_service_contacts(
+    data: Data | None,
+    component_name: str,
+    get_entity: Callable[[str, str], HierarchyEntity | None],
+) -> list[ComponentOwnerContacts]:
+    """Resolve all owners against the same snapshot while the caller holds its lock."""
+    if data is None:
+        return []
+    entry = data.lookups.components.get(component_name)
+    component = entry.component if entry else None
+    if not component or not component.type or component.type.name != "cloud_service":
+        return []
+
+    result = []
+    for owner in data.indexes.component_ownership.get(component_name, []):
+        if "owner" not in owner.ownership_types:
+            continue
+        entity = get_entity(owner.name, owner.type)
+        group = _group(entity) if entity else _EMPTY_GROUP
+        result.append(
+            ComponentOwnerContacts(
+                owner=owner.model_copy(deep=True),
+                emails=tuple(group.emails),
+                slack=group.slack.model_copy(deep=True) if group.slack else None,
+                escalation=tuple(group.escalation),
+            )
+        )
+    return result
 
 
 def _coerce_employee_nulls(raw: Any) -> Any:
@@ -673,6 +705,19 @@ class Service:
                 return []
             owners = self._data.indexes.component_ownership.get(component_name, [])
             return list(owners)
+
+    def get_cloud_service_contacts(
+        self, component_name: str
+    ) -> list[ComponentOwnerContacts]:
+        """Get contacts by exact service-name tag value, in index order.
+
+        Unknown, unowned and non-cloud components return an empty list.
+        Owners without published contacts still appear in the result.
+        """
+        with self._lock:
+            return _cloud_service_contacts(
+                self._data, component_name, self._get_entity_by_type
+            )
 
     def get_components_for_team(self, team_name: str) -> list[ComponentOwnership]:
         """Get all components owned by a team.

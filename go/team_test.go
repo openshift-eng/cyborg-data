@@ -516,10 +516,19 @@ func TestGetTeamsForComponent(t *testing.T) {
 func TestGetComponentsForTeam(t *testing.T) {
 	service := setupTestService(t)
 
-	// platform-team owns platform-api and auth-service
 	components := service.GetComponentsForTeam("platform-team")
-	if len(components) != 2 {
-		t.Errorf("GetComponentsForTeam(\"platform-team\") returned %d components, expected 2", len(components))
+	if len(components) != 3 {
+		t.Errorf("GetComponentsForTeam(\"platform-team\") returned %d components, expected 3", len(components))
+	}
+
+	var foundCloud bool
+	for _, component := range components {
+		if component.Component == "shared-cloud" {
+			foundCloud = reflect.DeepEqual(component.OwnershipTypes, []string{"owner"})
+		}
+	}
+	if !foundCloud {
+		t.Errorf("missing cloud service ownership in %+v", components)
 	}
 
 	// test-team owns auth-service

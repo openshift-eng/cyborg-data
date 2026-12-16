@@ -28,6 +28,7 @@ from ._exceptions import ConfigurationError, DataLoadError, GCSError
 from ._log import get_logger
 from ._service import (
     _ancestor_org_info_type,
+    _cloud_service_contacts,
     _EntityRef,
     _group,
     _NameTypeKey,
@@ -37,6 +38,7 @@ from ._service import (
 )
 from ._types import (
     Component,
+    ComponentOwnerContacts,
     ComponentOwnerInfo,
     ComponentOwnership,
     ContextItemInfo,
@@ -1032,6 +1034,19 @@ class AsyncService:
                 return []
             owners = self._data.indexes.component_ownership.get(component_name, [])
             return list(owners)
+
+    async def get_cloud_service_contacts(
+        self, component_name: str
+    ) -> list[ComponentOwnerContacts]:
+        """Get contacts by exact service-name tag value, in index order.
+
+        Unknown, unowned and non-cloud components return an empty list.
+        Owners without published contacts still appear in the result.
+        """
+        async with self._lock:
+            return _cloud_service_contacts(
+                self._data, component_name, self._get_entity_by_type
+            )
 
     async def get_components_for_team(self, team_name: str) -> list[ComponentOwnership]:
         """Get all components owned by a team.

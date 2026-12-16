@@ -107,6 +107,14 @@ type ComponentOwnerInfo struct {
 	OwnershipTypes []string `json:"ownership_types"`
 }
 
+// ComponentOwnerContacts groups the contact channels published by one owner.
+type ComponentOwnerContacts struct {
+	Owner      ComponentOwnerInfo      `json:"owner"`
+	Emails     []EmailInfo             `json:"emails,omitempty"`
+	Slack      *SlackConfig            `json:"slack,omitempty"`
+	Escalation []EscalationContactInfo `json:"escalation,omitempty"`
+}
+
 // ComponentOwnership represents a component owned by a team, with ownership types
 type ComponentOwnership struct {
 	Component      string   `json:"component"`

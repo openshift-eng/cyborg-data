@@ -3,11 +3,12 @@
 import asyncio
 from collections.abc import Callable
 from io import BytesIO
+from pathlib import Path
 from typing import BinaryIO
 
 import pytest
 
-from orgdatacore import AsyncService, DataLoadError
+from orgdatacore import AsyncService, DataLoadError, Service
 from orgdatacore._internal.testing import create_test_data_json
 
 
@@ -486,6 +487,18 @@ class TestAsyncService:
 
         # Nonexistent
         assert await service.get_component_by_name("nonexistent") is None
+
+    @pytest.mark.asyncio
+    async def test_cloud_service_contacts(
+        self, service: Service, test_data_path: Path
+    ) -> None:
+        async_service = AsyncService()
+        assert await async_service.get_cloud_service_contacts("shared-cloud") == []
+        source = AsyncFakeDataSource(data=test_data_path.read_text())
+        await async_service.load_from_data_source(source)
+        for name in ("shared-cloud", "unowned-cloud", "platform-api", "missing"):
+            contacts = await async_service.get_cloud_service_contacts(name)
+            assert contacts == service.get_cloud_service_contacts(name)
 
     @pytest.mark.asyncio
     async def test_get_all_components(self) -> None:

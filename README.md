@@ -127,6 +127,32 @@ Both implementations provide identical interfaces:
 - `GetPillarByName(name)` / `get_pillar_by_name(name)`
 - `GetTeamGroupByName(name)` / `get_team_group_by_name(name)`
 
+### Cloud service contacts
+
+Pass the exact `service-name` account tag value. Each result includes an owner
+with its name, entity type and roles, plus its email addresses, Slack configuration
+and ordered escalation contacts. Only explicit `owner` roles qualify.
+
+```go
+for _, contact := range service.GetCloudServiceContacts("shared-cloud") {
+    fmt.Println(contact.Owner.Name, contact.Emails, contact.Slack, contact.Escalation)
+}
+```
+
+```python
+for contact in service.get_cloud_service_contacts("shared-cloud"):
+    print(contact.owner.name, contact.emails, contact.slack, contact.escalation)
+```
+
+Python's `AsyncService` supports the same call with `await`. A service can have
+multiple owners, including team groups and orgs. Owners with no published channels
+still appear. PII-free indexes retain their escalation redactions.
+
+Missing tags, other component types and unowned services return an empty list.
+Use `GetComponentByName` / `get_component_by_name` to distinguish them.
+For the raw ownership records of any component, use `GetTeamsForComponent` /
+`get_teams_for_component`.
+
 ### Membership Queries
 - `GetTeamsForUID(uid)` / `get_teams_for_uid(uid)`
 - `GetTeamMembers(teamName)` / `get_team_members(team_name)`

@@ -77,6 +77,7 @@ type ServiceInterface interface {
 	GetComponentByName(name string) *Component
 	GetAllComponents() []Component
 	GetAllComponentNames() []string
+	GetCloudServiceContacts(componentName string) []ComponentOwnerContacts
 	GetTeamsForComponent(componentName string) []ComponentOwnerInfo
 	GetComponentsForTeam(teamName string) []ComponentOwnership
 

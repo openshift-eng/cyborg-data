@@ -117,7 +117,8 @@
           ],
           "component_roles": [
             "platform-api",
-            "auth-service"
+            "auth-service",
+            "shared-cloud"
           ],
           "context": [
             {
@@ -177,6 +178,7 @@
         "group": {
           "type": {"name": "org", "visualize": true},
           "resolved_people_uid_list": ["jsmith", "adoe", "bwilson"],
+          "component_roles": ["shared-cloud"],
           "context": [
             {
               "types": ["release_framework"],
@@ -256,11 +258,23 @@
         "parent": {"name": "engineering", "type": "pillar"},
         "group": {
           "type": {"name": "team_group", "visualize": true},
+          "component_roles": ["shared-cloud"],
+          "emails": [{"address": "backend@example.com"}],
           "resolved_people_uid_list": ["bwilson"]
         }
       }
     },
     "components": {
+      "shared-cloud": {
+        "name": "shared-cloud",
+        "description": "Shared cloud accounts",
+        "component": {"type": {"name": "cloud_service"}}
+      },
+      "unowned-cloud": {
+        "name": "unowned-cloud",
+        "description": "Cloud accounts awaiting assignment",
+        "component": {"type": {"name": "cloud_service"}}
+      },
       "platform-api": {
         "name": "platform-api",
         "description": "Platform API component",
@@ -334,6 +348,11 @@
       }
     },
     "component_ownership": {
+      "shared-cloud": [
+        {"name": "platform-team", "type": "team", "ownership_types": ["owner"]},
+        {"name": "test-org", "type": "org", "ownership_types": ["owner"]},
+        {"name": "backend-teams", "type": "team_group", "ownership_types": ["owner"]}
+      ],
       "platform-api": [
         {"name": "platform-team", "type": "team", "ownership_types": ["owner"]}
       ],

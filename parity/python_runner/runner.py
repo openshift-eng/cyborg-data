@@ -163,6 +163,10 @@ def serialize_entity(entity: Any) -> dict[str, Any]:
     """Serialize a dataclass entity to match Go output format."""
     entity_type = type(entity).__name__
 
+    if entity_type == "ComponentOwnerContacts":
+        # Match Go's omitempty tags, including those on nested contact fields.
+        return entity.model_dump(exclude_defaults=True)
+
     if entity_type == "HierarchyNode":
         return serialize_hierarchy_node(entity)
 

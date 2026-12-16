@@ -9,6 +9,11 @@ version (`0.1.0` → `0.2.0` → …) until the API is frozen at `1.0.0`.
 
 ## [Unreleased]
 
+### Added
+
+- `Service.get_cloud_service_contacts` and `AsyncService.get_cloud_service_contacts`
+  resolve a `service-name` tag to each owner's email, Slack and escalation contacts.
+
 ## [0.1.0] - 2026-11-18
 
 Initial release of the `orgdatacore` Python package on the `0.x` line — O(1)

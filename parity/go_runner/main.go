@@ -200,6 +200,7 @@ var methodParamNames = map[string][]string{
 	"GetUserTeams":           {"uid"},
 	"GetOrgMembers":          {"org_name"},
 	"GetTeamEscalation":      {"team_name"},
+	"GetCloudServiceContacts": {"component_name"},
 	"GetTeamsForComponent":   {"component_name"},
 	"GetComponentsForTeam":   {"team_name"},
 	"IsEmployeeInTeam":       {"uid", "team_name"},

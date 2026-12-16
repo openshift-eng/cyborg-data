@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -1328,6 +1329,43 @@ func (s *Service) GetTeamsForComponent(componentName string) []ComponentOwnerInf
 	}
 	result := make([]ComponentOwnerInfo, len(owners))
 	copy(result, owners)
+	return result
+}
+
+// GetCloudServiceContacts returns one entry per owner of the exact service-name
+// tag value, in index order. Unknown, unowned and non-cloud components return an
+// empty slice. Owners without published contacts still appear in the result.
+func (s *Service) GetCloudServiceContacts(componentName string) []ComponentOwnerContacts {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	if s.data == nil || s.data.Lookups.Components[componentName].Type != "cloud_service" {
+		return []ComponentOwnerContacts{}
+	}
+
+	owners := s.data.Indexes.ComponentOwnership[componentName]
+	result := make([]ComponentOwnerContacts, 0, len(owners))
+	for _, owner := range owners {
+		if !slices.Contains(owner.OwnershipTypes, "owner") {
+			continue
+		}
+		owner.OwnershipTypes = slices.Clone(owner.OwnershipTypes)
+		contacts := ComponentOwnerContacts{Owner: owner}
+		if group := s.getEntityGroup(owner.Name, owner.Type); group != nil {
+			contacts.Emails = slices.Clone(group.Emails)
+			contacts.Escalation = slices.Clone(group.Escalation)
+			if slack := group.Slack; slack != nil {
+				contacts.Slack = &SlackConfig{
+					Channels: slices.Clone(slack.Channels),
+					Aliases:  slices.Clone(slack.Aliases),
+				}
+				for i, channel := range contacts.Slack.Channels {
+					contacts.Slack.Channels[i].Types = slices.Clone(channel.Types)
+				}
+			}
+		}
+		result = append(result, contacts)
+	}
 	return result
 }
 
