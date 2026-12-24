@@ -338,6 +338,27 @@ The `AsyncService` has the same methods as `Service`, but all are async:
 - `is_ready()` → `bool` (sync)
 - `get_version()` → `DataVersion` (sync)
 
+## Schema 1.0 view (experimental)
+
+`orgdatacore.view` reads the schema 1.0 publications that Cyborg's producer writes, one variant at a time, through the registry descriptor each publication carries. It needs the `view` extra.
+
+```python
+from pathlib import Path
+
+from orgdatacore.view import Publication
+
+publication = Publication.load(Path("publication/full"))  # verified once, shared by every caller
+view = publication.view()  # one evaluation time, per request or page sequence
+managers = view.related("id:team-alpha", "role_holder", where={"role": "manager"})
+teams = view.related("ldap:bob", "effective_member", direction="in")
+below = view.descendants("id:org-engineering")
+print(view.meta.publication_id, view.meta.evaluation_time, view.meta.complete)
+```
+
+Loading refuses anything that is not one coherent publication: a file that does not match its manifest, headers or a descriptor that disagree on versions, statuses that do not match the rows, repeated entities or assignments, and paths outside the directory.
+
+A view never turns missing knowledge into a negative answer. `ViewError` carries a stable code: `REDACTED` for an element the variant withholds, such as people in the PII-free variant, `NOT_PRODUCED`, `NOT_FOUND` for an unknown ID, and `INCOMPLETE` when a source the publication depends on was incomplete. Everything a view returns is immutable. The tests answer the orgdata-contract cookbook through this view, in both variants.
+
 ## Thread Safety
 
 The `Service` class is thread-safe. All read operations can be performed concurrently, and data reloading is atomic.

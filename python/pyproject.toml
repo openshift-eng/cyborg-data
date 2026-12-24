@@ -40,7 +40,14 @@ dependencies = [
 gcs = [
     "google-cloud-storage>=2.0.0",
 ]
+# orgdatacore.view: schema 1.0 publications, read through the descriptor they carry. Pinned to
+# a commit of openshift-eng/orgindex-schema#25 until orgdata-contract 0.2.0 is on PyPI.
+view = [
+    "orgdata-contract @ git+https://github.com/hoxhaeris/orgindex-schema.git@64c5a15785f4b1e725938c4464b12beb67ddff82",
+]
 dev = [
+    # The cookbook and its fixture publications, which the view tests answer.
+    "orgdata-contract[cookbook] @ git+https://github.com/hoxhaeris/orgindex-schema.git@64c5a15785f4b1e725938c4464b12beb67ddff82",
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "pytest-asyncio>=0.23.0",
@@ -73,8 +80,15 @@ fallback_version = "0.0.0"
 [tool.hatch.build.targets.wheel]
 packages = ["orgdatacore"]
 
+[tool.hatch.metadata]
+# The view extra pins orgdata-contract to a Git commit until 0.2.0 is on PyPI.
+allow-direct-references = true
+
 [tool.uv]
 dev-dependencies = [
+    # make python-test and python-typing run through uv run, which installs no extras: the view
+    # tests and the typed view module need orgdata-contract and its cookbook.
+    "orgdatacore[view,dev]",
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "pytest-asyncio>=0.23.0",
